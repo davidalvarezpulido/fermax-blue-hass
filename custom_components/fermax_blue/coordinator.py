@@ -731,9 +731,14 @@ class FermaxBlueCoordinator(DataUpdateCoordinator):
             _LOGGER.error("Cannot start camera: no FCM token available")
             return None
 
-        # A NOWIFI home unit has no connection of its own: the request goes
-        # to the street panel on the unit's behalf, as for its doors (#165)
-        panel_id = panel_id or self._preview_panel_id()
+        # WiFi monitors have their own connection and expose AutoOn directly.
+        # Only NOWIFI home units need the street panel as the target (#165).
+        is_wifi_monitor = (
+            self.device_info is not None
+            and self.device_info.subtype == "WIFI"
+            and self.device_info.is_monitor
+        )
+        panel_id = None if is_wifi_monitor else (panel_id or self._preview_panel_id())
         self._set_wake("request")
         try:
             # Keep the ordinary preview call unchanged; switching needs to
